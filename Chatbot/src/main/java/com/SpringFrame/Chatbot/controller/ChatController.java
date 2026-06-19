@@ -13,81 +13,70 @@ import com.SpringFrame.Chatbot.Repository.ChatRepo;
 import com.SpringFrame.Chatbot.model.Service.ChatService;
 
 import jakarta.servlet.http.HttpSession;
+
 @Controller
 public class ChatController {
 	@Autowired
 	ChatRepo chatrepo;
 	@Autowired
 	ChatService chatservice;
+
 	@GetMapping("/chatbot")
-	public String chatbotPage(
-	        @RequestParam(required = false) String chatId,
-	        Model model,
-	        HttpSession session) {
+	public String chatbotPage(@RequestParam(required = false) String chatId, Model model, HttpSession session) {
+		if (session.getAttribute("user") == null) {
+			return "redirect:/login";
+		}
 
-	    if (session.getAttribute("user") == null) {
-	        return "redirect:/login";
-	    }
+		if (chatId != null) {
+			session.setAttribute("chatId", chatId);
+		}
 
-	    if (chatId != null) {
-	        session.setAttribute("chatId", chatId);
-	    }
+		String currentChatId = (String) session.getAttribute("chatId");
 
-	    String currentChatId =
-	            (String) session.getAttribute("chatId");
+		if (currentChatId == null) {
+			currentChatId = UUID.randomUUID().toString();
+			session.setAttribute("chatId", currentChatId);
+		}
 
-	    if (currentChatId == null) {
-	        currentChatId = UUID.randomUUID().toString();
-	        session.setAttribute("chatId", currentChatId);
-	    }
+		model.addAttribute("chatHistory", chatservice.getChatHistory(currentChatId));
 
-	    model.addAttribute(
-	            "chatHistory",
-	            chatservice.getChatHistory(currentChatId));
+		model.addAttribute("previousChats", chatservice.getAllChats());
 
-	    model.addAttribute(
-	            "previousChats",
-	            chatservice.getAllChats());
-
-	    return "chatbot";
+		return "chatbot";
 	}
-	
 
-    @PostMapping("/sendMessage")
-    public String sendMessage(@RequestParam String message,
-                              HttpSession session) {
+	@PostMapping("/sendMessage")
+	public String sendMessage(@RequestParam String message, HttpSession session) {
 
-        String chatId = (String) session.getAttribute("chatId");
+		String chatId = (String) session.getAttribute("chatId");
 
-        if (chatId == null) {
-            chatId = UUID.randomUUID().toString();
-            session.setAttribute("chatId", chatId);
-        }
+		if (chatId == null) {
+			chatId = UUID.randomUUID().toString();
+			session.setAttribute("chatId", chatId);
+		}
 
-        chatservice.chat(chatId, message);
+		chatservice.chat(chatId, message);
 
-        return "redirect:/chatbot";
-    }
+		return "redirect:/chatbot";
+	}
 
-    @GetMapping("/newChat")
-    public String newChat(HttpSession session) {
+	@GetMapping("/newChat")
+	public String newChat(HttpSession session) {
 
-        session.setAttribute(
-                "chatId",
-                UUID.randomUUID().toString());
+		session.setAttribute("chatId", UUID.randomUUID().toString());
 
-        return "redirect:/chatbot";
-    }
+		return "redirect:/chatbot";
+	}
 
-    @GetMapping("/clearHistory")
-    public String clearHistory(HttpSession session) {
+	@GetMapping("/clearHistory")
+	public String clearHistory(HttpSession session) {
 
-        if (session.getAttribute("user") == null) {
-            return "redirect:/login";
-        }
+		if (session.getAttribute("user") == null) {
+			return "redirect:/login";
+		}
 
-        chatrepo.deleteAll();
+		chatrepo.deleteAll();
 
-        return "redirect:/chatbot";
-    }
+		return "redirect:/chatbot";
+	}
 }
